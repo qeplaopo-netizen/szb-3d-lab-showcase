@@ -1,0 +1,40 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>SZB 3D LAB · 匹克球步法观察室</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#08171b;color:#eef9f6;font:16px/1.5 system-ui;max-width:930px;padding:20px}header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:9px}header{font:bold 13px monospace;letter-spacing:2px;color:#cefb65}small,footer,label{color:#acc6c7;font:13px/1.6 system-ui;letter-spacing:0}h1{font-size:clamp(25px,4vw,40px);margin:22px 0 4px}p{margin:0 0 16px;color:#bdd2d2;font-size:14px}svg{width:100%;display:block;border-radius:16px;background:#123238}button{background:#19383e;border:1px solid #355259;color:white;border-radius:12px;font:bold 15px system-ui;min-height:45px;padding:0 12px;cursor:pointer}nav button,input{flex:1;min-width:0}button:hover,button[aria-pressed=true],#play{background:#cdf96a;color:#122423}section{margin:12px 0}input{accent-color:#cef869;height:36px}article{border-top:1px solid #315056;margin-top:18px;padding:16px 0}b{display:block;margin-bottom:13px}output{display:block;font-size:15px;color:#cdf96a;margin-top:12px}footer{margin-top:10px} @media(min-width:750px){main{display:grid;grid-template-columns:1.5fr 1fr;gap:30px}article{margin:0}}
+</style>
+<header>SZB 3D LAB <small>匹克球 / 视觉实验</small></header>
+<h1>哪一刻，双脚靠得更近？</h1><p>对比两组侧移示意，观察定格时两踝的水平间距。</p>
+<main><div><svg viewBox="0 0 360 294" role="img" aria-label="并排展示 A 和 B 两组持拍侧移示意"><defs><pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" stroke="#204148" fill="none"/></pattern></defs><rect width="360" height="294" fill="url(#grid)"/><path d="M0 190H360V294H0" fill="#205454"/><path d="M0 190H360M0 261H360M180 0V294" stroke="#80afac" opacity=".6"/><g id="scene"></g></svg>
+<section><button id="play">▶ 回放</button><input type=range min=0 max=100 value=100 aria-label="动作进度" id="time"><button id="flip" aria-pressed=false>镜像</button></section>
+<label id="status"></label></div>
+<article><b>结束定格时，哪组间距更小？</b><nav><button>A 组</button><button>B 组</button><button>看不清</button></nav><output aria-live=polite id="result"></output><button hidden id="again">交换位置再试</button></article></main>
+<footer>原创二维示意 · 仅比较画面距离<br>单帧无法判定制动质量或真实三维距离。</footer>
+<script>
+const $=id=>document.getElementById(id),t=$('time'),play=$('play'),flip=$('flip'),choices=[...document.querySelectorAll('nav button')]
+let mirror=false,swap=false,shown=false,raf=0
+function draw(){
+ const u=+t.value/100,k=u*u*(3-2*u)
+ $('status').textContent=(u===1?'结束定格':'动作进度 '+t.value+'%')+' · 拖动滑杆逐步观察'+(mirror?' · 已镜像':'')
+ $('scene').innerHTML=[0,1].map(i=>{
+ const narrow=i===Number(swap),d=40+(narrow?-19:5)*k,x=74+23*k,y=6*Math.sin(u*Math.PI),c=i?'#85defa':'#cefb65'
+ return `<g transform="translate(${180*i} 0)"><text x="14" y="28" fill="${c}" font-family="system-ui" font-weight="bold">${i?'B':'A'}</text><g transform="translate(${mirror?180-x:x} 0) scale(${mirror?-1:1} 1)">
+ <ellipse cy="242" rx="65" ry="6" fill="#103434"/>
+ <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+ ${[-1,1].map(s=>`<path d="M${s*11} ${155+y} L${s*(d*.72+9)} 192 L${s*d} 233" stroke="#99b6c0" stroke-width="14"/><path d="M${s*d} 237h${s*11}" stroke="white" stroke-width="9"/>`).join('')}
+ <g transform="translate(0 ${y})"><path d="M-12 155H12" stroke="#091f2a" stroke-width="28"/>
+ <path d="M-23 98 Q0 86 23 98 L15 142 H-15Z" fill="${c}" stroke="${c}" stroke-width="10"/>
+ <circle cy="69" r="17" fill="#f3dfc2"/><path d="M-15 64Q-6 41 15 63H21Z" stroke="${c}" stroke-width="6" fill="${c}"/>
+ <path d="M-24 105L-40 128L-17 124M24 105L36 127L48 110" stroke="#f3dfc2" stroke-width="11"/>
+ <g transform="translate(48 110) rotate(22)"><path d="M0 4V-19" stroke="white" stroke-width="5"/><rect x="-12" y="-51" width="24" height="34" rx="8" fill="#0a2027" stroke="${c}" stroke-width="2"/></g></g>
+ ${shown?`<path d="M-${d} 233v30M${d} 233v30M-${d} 257H${d}" stroke="${c}" stroke-width="2"/>`:''}</g></g>${shown?`<text text-anchor="middle" x="90" y="284" fill="${c}">${2*d} 单位</text>`:''}</g>`
+ }).join('')
+}
+function stop(){cancelAnimationFrame(raf);raf=0;play.textContent='▶ 回放'}
+function clearAnswer(){shown=false;$('result').textContent='';$('again').hidden=true;choices.forEach(b=>b.setAttribute('aria-pressed',false))}
+play.onclick=()=>{if(raf)return stop();clearAnswer();if(+t.value===100)t.value=0;let start=performance.now()-24*t.value;play.textContent='Ⅱ 暂停';function frame(now){t.value=Math.max(0,(now-start)/24);draw();if(+t.value===100)stop();else raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)}
+t.oninput=()=>{stop();clearAnswer();draw()}
+flip.onclick=()=>{mirror=!mirror;flip.setAttribute('aria-pressed',mirror);draw()}
+choices.forEach((b,i)=>b.onclick=()=>{stop();clearAnswer();shown=true;t.value=100;draw();b.setAttribute('aria-pressed',true);$('result').textContent=(i===2?'看标线。':i===Number(swap)?'观察正确。':'再看两条标线。')+(swap?'B':'A')+' 组更窄，42 对 90 个绘图单位。镜像会改变方向，间距保持不变。';$('again').hidden=false})
+$('again').onclick=()=>{swap=!swap;clearAnswer();draw()}
+draw()
+</script></html>
